@@ -1,10 +1,6 @@
 name: Aplicar migrations Supabase
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths:
-      - supabase/migrations/**
 permissions:
   contents: read
 concurrency:
@@ -13,7 +9,6 @@ concurrency:
 jobs:
   migrate:
     runs-on: ubuntu-latest
-    if: ${{ vars.SUPABASE_MIGRATIONS_ENABLED == 'true' || github.event_name == 'workflow_dispatch' }}
     environment: production
     steps:
       - uses: actions/checkout@v4

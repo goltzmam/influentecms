@@ -4,9 +4,11 @@ A publicação do ambiente no ChatGPT e a implantação do site na Vercel são p
 
 ## Vercel
 
-O projeto `influentecms` está associado a `goltzmam/influentecms`, branch `main`. A configuração é Next.js, Node 24, instalação `npm ci` e build `npm run build`. As variáveis públicas Supabase e `APP_URL` são provisionadas por `npm run release:configure`. O script não copia chaves locais de desenvolvimento para produção.
+O projeto `influentecms` está associado a `goltzmam/influentecms`, branch `main`. A configuração usa Next.js e Node 24. O arquivo `vercel.json` define `npm ci` e `npm run build:vercel` para builds na Vercel. As variáveis públicas Supabase e `APP_URL` são provisionadas por `npm run release:configure`. O script não copia chaves locais de desenvolvimento para produção.
 
-A integração nativa Vercel/GitHub deve criar um deployment a cada push em `main`. `npm run release:status` consulta o resultado. Se um evento do GitHub não iniciar a implantação, `npm run release:deploy` solicita uma implantação de produção da branch configurada por API oficial.
+O deploy automático começa quando um commit chega à branch de produção `main` pela integração GitHub → Vercel. Mantenha a exposição das variáveis de sistema habilitada e configure `SUPABASE_ACCESS_TOKEN` somente no ambiente **Production** da Vercel. O build de produção roda os testes e compila o Next.js antes de aplicar as migrations pendentes ao Supabase configurado. A Vercel publica o deploy quando todas as etapas terminam com sucesso. Previews compilam sem executar migrations. Como o banco é compartilhado com o deploy ativo enquanto as migrations rodam, mantenha as migrations compatíveis com a versão em produção.
+
+Confirme o primeiro deploy automático na aba **Deployments** da Vercel. Confira o commit da `main`, o resultado das migrations no log do build e o status **Ready**. Se um evento do GitHub não iniciar a implantação, `npm run release:deploy` solicita uma implantação de produção por API oficial; `npm run release:status` consulta o resultado.
 
 Os comandos de controle da Vercel exigem `VERCEL_API_TOKEN` e `VERCEL_PROJECT_ID` no ambiente do operador. Nunca faça commit dos valores. O token proxy deste ambiente é usado somente nas chamadas HTTPS autorizadas à Vercel; não é copiado como se fosse uma credencial bruta reutilizável.
 
@@ -28,9 +30,7 @@ O proprietário inicial é criado pelo processo seguro `scripts/create-admin.mjs
 
 `checks.yml` executa instalação congelada, testes locais e build a cada push/pull request. Os testes de API remota são ignorados quando suas variáveis não estão disponíveis no runner; isso não comprova prontidão de produção.
 
-`supabase.yml` permite disparar migrations manualmente pelo Actions. Para execução automática quando migrations mudarem, configure no GitHub o segredo `SUPABASE_ACCESS_TOKEN` e a variável `SUPABASE_MIGRATIONS_ENABLED=true`. A variável pública `NEXT_PUBLIC_SUPABASE_URL` pode substituir o destino padrão registrado no workflow. Sem ativação explícita, as migrations automáticas ficam pendentes, não são simuladas.
-
-O token GitHub desta sessão foi recusado (HTTP 403) ao gerenciar variáveis/segredos do Actions. Isso é uma permissão específica, distinta de acesso ao repositório. Não copie placeholders de segredos proxy para o GitHub. Se essa permissão continuar indisponível, configure o segredo diretamente em Settings → Secrets and variables → Actions. Essa limitação não impede a integração nativa GitHub → Vercel.
+`supabase.yml` oferece uma execução manual de migrations para manutenção independente. Ela usa o segredo `SUPABASE_ACCESS_TOKEN` no ambiente `production` do GitHub e a variável pública `NEXT_PUBLIC_SUPABASE_URL` quando configurada. No fluxo automático, o build de produção da Vercel aplica as migrations.
 
 ## Diagnóstico
 
